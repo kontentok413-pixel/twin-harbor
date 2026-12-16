@@ -1,0 +1,693 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Twin Harbor — Spot the Difference</title>
+<style>
+  :root {
+    --bg: #09111e;
+    --hud-bg: #101b2e;
+    --panel-bg: #132138;
+    --border: #253859;
+    --accent: #f4b942;
+    --emerald: #34d399;
+    --danger: #f87171;
+    --text: #eef4ff;
+    --muted: #93a7c6;
+  }
+
+  * { box-sizing: border-box; user-select: none; }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: radial-gradient(circle at 50% 0%, #152642 0%, var(--bg) 75%);
+    color: var(--text);
+    font-family: 'Segoe UI', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+  }
+
+  .app-shell {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    height: 100%;
+  }
+
+  /* Slim Top HUD Bar */
+  .hud-bar {
+    height: 52px;
+    flex: 0 0 52px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 0 14px;
+    background: linear-gradient(180deg, #16243d 0%, var(--hud-bg) 100%);
+    border-bottom: 1px solid var(--border);
+    box-shadow: 0 3px 12px rgba(0, 0, 0, 0.35);
+    z-index: 10;
+  }
+
+  .hud-group {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+  }
+
+  .brand-badge {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    font-weight: 800;
+    font-size: 14px;
+    letter-spacing: 0.06em;
+    color: var(--accent);
+    white-space: nowrap;
+  }
+
+  .brand-compass {
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    border: 2px solid var(--accent);
+    display: grid;
+    place-items: center;
+    font-size: 11px;
+    color: var(--accent);
+    background: rgba(244, 185, 66, 0.12);
+  }
+
+  .scene-tag {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text);
+    white-space: nowrap;
+  }
+
+  .scene-tag small {
+    color: var(--muted);
+    font-weight: 500;
+  }
+
+  /* Progress & Remaining Pips */
+  .progress-cluster {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 4px 12px;
+    border-radius: 10px;
+    background: rgba(9, 17, 30, 0.65);
+    border: 1px solid var(--border);
+  }
+
+  .found-label {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--text);
+    white-space: nowrap;
+  }
+
+  .found-label strong {
+    color: var(--emerald);
+  }
+
+  .pips-row {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+  }
+
+  .pip {
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    border: 2px solid #4c648a;
+    background: rgba(255, 255, 255, 0.05);
+    transition: transform 0.2s ease, background 0.2s ease, border-color 0.2s ease;
+  }
+
+  .pip.found {
+    border-color: var(--emerald);
+    background: radial-gradient(circle at 35% 35%, #a7f3d0, var(--emerald));
+    box-shadow: 0 0 8px rgba(52, 211, 153, 0.65);
+    transform: scale(1.06);
+  }
+
+  .remaining-pill {
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    background: rgba(244, 185, 66, 0.16);
+    border: 1px solid rgba(244, 185, 66, 0.45);
+    color: #ffd77a;
+    white-space: nowrap;
+  }
+
+  .remaining-pill.done {
+    background: rgba(52, 211, 153, 0.18);
+    border-color: rgba(52, 211, 153, 0.5);
+    color: #86efac;
+  }
+
+  /* Timer, Score & Actions */
+  .stat-chip {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    line-height: 1.1;
+    white-space: nowrap;
+  }
+
+  .stat-chip .label {
+    font-size: 9px;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--muted);
+  }
+
+  .stat-chip .value {
+    font-size: 14px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .timer-box {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    min-width: 72px;
+  }
+
+  .timer-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 6px;
+  }
+
+  .timer-top .label {
+    font-size: 9px;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--muted);
+  }
+
+  .timer-top .value {
+    font-size: 14px;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+    color: var(--text);
+  }
+
+  .timer-top .value.urgent {
+    color: var(--danger);
+  }
+
+  .timer-track {
+    width: 100%;
+    height: 4px;
+    border-radius: 99px;
+    background: rgba(255, 255, 255, 0.1);
+    overflow: hidden;
+  }
+
+  .timer-fill {
+    height: 100%;
+    width: 100%;
+    background: linear-gradient(90deg, var(--emerald), var(--accent));
+    transition: width 0.2s linear;
+  }
+
+  .timer-fill.urgent {
+    background: linear-gradient(90deg, #ef4444, #f97316);
+  }
+
+  .hud-btn {
+    height: 30px;
+    padding: 0 9px;
+    border-radius: 7px;
+    border: 1px solid #2d4368;
+    background: #182742;
+    color: var(--text);
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    white-space: nowrap;
+    transition: background 0.15s ease, border-color 0.15s ease, transform 0.1s ease;
+  }
+
+  .hud-btn:hover:not(:disabled) {
+    background: #213659;
+    border-color: #4b6da1;
+  }
+
+  .hud-btn:active:not(:disabled) {
+    transform: translateY(1px);
+  }
+
+  .hud-btn:disabled {
+    opacity: 0.45;
+    cursor: default;
+  }
+
+  .hud-btn.hint-btn {
+    border-color: rgba(244, 185, 66, 0.55);
+    background: rgba(244, 185, 66, 0.14);
+    color: #ffe094;
+  }
+
+  .hud-btn.hint-btn:hover:not(:disabled) {
+    background: rgba(244, 185, 66, 0.25);
+  }
+
+  .kbd-tag {
+    font-size: 10px;
+    padding: 1px 4px;
+    border-radius: 4px;
+    background: rgba(255, 255, 255, 0.1);
+    color: var(--muted);
+  }
+
+  /* Dual Panel Stage */
+  .stage-wrap {
+    position: relative;
+    flex: 1 1 auto;
+    min-height: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 8px 14px;
+  }
+
+  .panels-grid {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    width: 100%;
+    height: 100%;
+    max-width: 1380px;
+  }
+
+  .panel-card {
+    position: relative;
+    height: 100%;
+    max-height: 100%;
+    aspect-ratio: 600 / 390;
+    max-width: calc(50% - 14px);
+    background: var(--panel-bg);
+    border: 2px solid #2b4269;
+    border-radius: 10px;
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.48), inset 0 0 0 1px rgba(255, 255, 255, 0.05);
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .panel-card.shake {
+    animation: panelShake 0.28s ease;
+    border-color: var(--danger);
+  }
+
+  @keyframes panelShake {
+    0%, 100% { transform: translateX(0); }
+    25% { transform: translateX(-5px); }
+    50% { transform: translateX(5px); }
+    75% { transform: translateX(-3px); }
+  }
+
+  .panel-canvas {
+    width: 100%;
+    height: 100%;
+    display: block;
+    cursor: crosshair;
+  }
+
+  .panel-badge {
+    position: absolute;
+    top: 8px;
+    left: 10px;
+    padding: 2px 8px;
+    border-radius: 6px;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    background: rgba(9, 17, 30, 0.72);
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    color: #dbe8ff;
+    pointer-events: none;
+  }
+
+  .center-divider {
+    flex: 0 0 10px;
+    height: 82%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+  }
+
+  .divider-line {
+    width: 2px;
+    flex: 1;
+    background: linear-gradient(180deg, transparent, #2c436b 20%, #2c436b 80%, transparent);
+  }
+
+  .divider-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--accent);
+    box-shadow: 0 0 10px rgba(244, 185, 66, 0.7);
+  }
+
+  /* Toast Banner */
+  .find-toast {
+    position: absolute;
+    bottom: 14px;
+    left: 50%;
+    transform: translateX(-50%);
+    padding: 6px 14px;
+    border-radius: 999px;
+    background: rgba(11, 20, 36, 0.9);
+    border: 1px solid rgba(52, 211, 153, 0.55);
+    color: #d1fae5;
+    font-size: 12px;
+    font-weight: 600;
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.45);
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.2s ease;
+    z-index: 15;
+  }
+
+  .find-toast.visible { opacity: 1; }
+  .find-toast.error {
+    border-color: rgba(248, 113, 113, 0.65);
+    color: #fee2e2;
+  }
+
+  /* Modal Overlays (Title Menu, Pause, Level Complete, Final Victory) */
+  .overlay-backdrop {
+    position: absolute;
+    inset: 0;
+    background: rgba(7, 13, 24, 0.78);
+    backdrop-filter: blur(4px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    z-index: 30;
+  }
+
+  .overlay-backdrop.hidden {
+    display: none;
+  }
+
+  .modal-card {
+    width: min(740px, 96vw);
+    max-height: 94%;
+    overflow-y: auto;
+    background: linear-gradient(180deg, #162640 0%, #0f1a2e 100%);
+    border: 1px solid #35507c;
+    border-radius: 16px;
+    padding: 20px 24px;
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
+    color: var(--text);
+  }
+
+  .modal-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 10px;
+  }
+
+  .modal-title {
+    margin: 0;
+    font-size: 24px;
+    font-weight: 800;
+    letter-spacing: 0.02em;
+    color: var(--accent);
+  }
+
+  .modal-subtitle {
+    margin: 2px 0 14px;
+    font-size: 13px;
+    color: #c2d2ec;
+  }
+
+  .scene-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+    margin-bottom: 14px;
+  }
+
+  .scene-option {
+    padding: 10px 12px;
+    border-radius: 10px;
+    border: 1px solid #2b4269;
+    background: rgba(9, 17, 30, 0.55);
+    text-align: left;
+    color: var(--text);
+    cursor: pointer;
+    transition: border-color 0.15s ease, background 0.15s ease, transform 0.1s ease;
+  }
+
+  .scene-option:hover {
+    border-color: var(--accent);
+    background: rgba(244, 185, 66, 0.1);
+    transform: translateY(-1px);
+  }
+
+  .scene-option.selected {
+    border-color: var(--emerald);
+    background: rgba(52, 211, 153, 0.12);
+  }
+
+  .scene-option .opt-num {
+    font-size: 10px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--accent);
+  }
+
+  .scene-option .opt-name {
+    font-size: 14px;
+    font-weight: 700;
+    margin: 3px 0;
+  }
+
+  .scene-option .opt-meta {
+    font-size: 11px;
+    color: var(--muted);
+  }
+
+  .how-to-strip {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 14px;
+    padding: 9px 12px;
+    border-radius: 10px;
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    font-size: 12px;
+    color: #c7d6ef;
+    margin-bottom: 14px;
+  }
+
+  .stats-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 10px;
+    margin: 12px 0 16px;
+  }
+
+  .stat-box {
+    padding: 10px;
+    border-radius: 10px;
+    background: rgba(9, 17, 30, 0.65);
+    border: 1px solid #293e63;
+    text-align: center;
+  }
+
+  .stat-box .s-label {
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--muted);
+  }
+
+  .stat-box .s-val {
+    font-size: 19px;
+    font-weight: 800;
+    margin-top: 3px;
+    color: var(--text);
+  }
+
+  .stars-row {
+    font-size: 26px;
+    letter-spacing: 6px;
+    color: var(--accent);
+  }
+
+  .modal-actions {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 10px;
+  }
+
+  .btn-primary {
+    height: 36px;
+    padding: 0 18px;
+    border-radius: 9px;
+    border: none;
+    background: linear-gradient(180deg, #f7c75c 0%, #e09f24 100%);
+    color: #161c24;
+    font-size: 13px;
+    font-weight: 800;
+    cursor: pointer;
+    box-shadow: 0 4px 14px rgba(244, 185, 66, 0.32);
+  }
+
+  .btn-primary:hover {
+    filter: brightness(1.06);
+  }
+
+  .btn-secondary {
+    height: 36px;
+    padding: 0 14px;
+    border-radius: 9px;
+    border: 1px solid #35507c;
+    background: #172742;
+    color: var(--text);
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  .btn-secondary:hover {
+    background: #213659;
+  }
+
+  #status {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+</style>
+</head>
+<body>
+<div class="app-shell">
+  <header class="hud-bar">
+    <div class="hud-group">
+      <div class="brand-badge">
+        <span class="brand-compass" aria-hidden="true">&#10022;</span>
+        <span>TWIN HARBOR</span>
+      </div>
+      <div class="scene-tag" id="hud-scene-tag">
+        <span id="hud-scene-name">Harbor at Dawn</span>
+        <small id="hud-scene-index">1/3</small>
+      </div>
+    </div>
+
+    <div class="progress-cluster" aria-label="Differences progress">
+      <span class="found-label">Found <strong id="hud-found-count">0</strong> of <span id="hud-total-count">7</span></span>
+      <div class="pips-row" id="hud-pips"></div>
+      <span class="remaining-pill" id="hud-remaining-pill">7 LEFT</span>
+    </div>
+
+    <div class="hud-group">
+      <div class="timer-box">
+        <div class="timer-top">
+          <span class="label">Time</span>
+          <span class="value" id="hud-timer">02:30</span>
+        </div>
+        <div class="timer-track"><div class="timer-fill" id="hud-timer-fill"></div></div>
+      </div>
+
+      <div class="stat-chip">
+        <span class="label">Score</span>
+        <span class="value" id="hud-score">0</span>
+      </div>
+
+      <div class="stat-chip">
+        <span class="label">Miss</span>
+        <span class="value" id="hud-mistakes">0</span>
+      </div>
+
+      <button type="button" class="hud-btn hint-btn" id="btn-hint" title="Locate a difference (H)">
+        Hint (<span id="hud-hints-left">3</span>) <span class="kbd-tag">H</span>
+      </button>
+      <button type="button" class="hud-btn" id="btn-pause" title="Pause game (P)">
+        Pause <span class="kbd-tag">P</span>
+      </button>
+      <button type="button" class="hud-btn" id="btn-restart" title="Restart scene (R)">
+        Reset <span class="kbd-tag">R</span>
+      </button>
+      <button type="button" class="hud-btn" id="btn-mute" title="Toggle audio (M)">
+        Sound
+      </button>
+      <button type="button" class="hud-btn" id="btn-menu" title="Scene menu (Esc)">
+        Menu
+      </button>
+    </div>
+  </header>
+
+  <main class="stage-wrap">
+    <div class="panels-grid">
+      <section class="panel-card" id="card-left" aria-label="Original scene panel">
+        <canvas class="panel-canvas" id="canvas-left"></canvas>
+        <span class="panel-badge">ORIGINAL</span>
+      </section>
+
+      <div class="center-divider" aria-hidden="true">
+        <div class="divider-line"></div>
+        <div class="divider-dot"></div>
+        <div class="divider-line"></div>
+      </div>
+
+      <section class="panel-card" id="card-right" aria-label="Compare scene panel">
+        <canvas class="panel-canvas" id="canvas-right"></canvas>
+        <span class="panel-badge">COMPARE</span>
+      </section>
+    </div>
+
+    <div class="find-toast" id="find-toast" aria-hidden="true"></div>
+
+    <div class="overlay-backdrop hidden" id="modal-overlay" role="dialog" aria-modal="true">
+      <div class="modal-card" id="modal-content"></div>
+    </div>
+  </main>
+</div>
+
+<p id="status" role="status" aria-live="polite"></p>
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>
